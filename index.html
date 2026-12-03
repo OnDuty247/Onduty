@@ -138,13 +138,17 @@
   } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-    projectId: "YOUR_PROJECT_ID",
-    storageBucket: "YOUR_PROJECT_ID.appspot.com",
-    messagingSenderId: "YOUR_SENDER_ID",
-    appId: "YOUR_APP_ID"
-  };
+   
+  };// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyAkf4kyRZHPdRLintIFiZ6fTLtll2IUOAc",
+  authDomain: "on-duty-4a85e.firebaseapp.com",
+  projectId: "on-duty-4a85e",
+  storageBucket: "on-duty-4a85e.firebasestorage.app",
+  messagingSenderId: "275806154591",
+  appId: "1:275806154591:web:06aab336393784a4c890ea",
+  measurementId: "G-YZ2SBNEW0F"
+};
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
