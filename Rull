@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function memberProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && memberProfile().isAdmin == true;
+    }
+
+    function isActiveMember() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && memberProfile().isVerified == true
+        && memberProfile().subscriptionActive == true;
+    }
+
+    // Users collection
+    match /users/{uid} {
+      allow read: if (isSignedIn() && request.auth.uid == uid) || isAdmin();
+
+      allow create: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.isVerified == false
+        && request.resource.data.subscriptionActive == false
+        && request.resource.data.isBookedOn == false
+        && request.resource.data.termsAccepted == true
+        && (!('isAdmin' in request.resource.data) || request.resource.data.isAdmin == false);
+
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.isVerified == resource.data.isVerified
+        && request.resource.data.subscriptionActive == resource.data.subscriptionActive
+        && request.resource.data.get('isAdmin', false) == resource.data.get('isAdmin', false)
+      );
+    }
+
+    // Flagged / BOLO vehicles
+    match /flagged_vehicles/{plateId} {
+      allow read: if isActiveMember() || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Book on / book off shift register
+    match /shift_logs/{logId} {
+      allow read: if (isActiveMember() && resource.data.uid == request.auth.uid) || isAdmin();
+      allow create: if isActiveMember() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // App usage and plate-check register
+    match /usage_register/{entryId} {
+      allow read: if (isActiveMember() && resource.data.uid == request.auth.uid) || isAdmin();
+      allow create: if isActiveMember() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Real-time vehicle spotted alerts
+    match /spotted_alerts/{alertId} {
+      allow read: if isActiveMember() || isAdmin();
+      allow create: if isActiveMember() && request.resource.data.spottedByUid == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+  }
+}
